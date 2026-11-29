@@ -1,0 +1,49 @@
+USE [piroy]
+GO
+
+/****** Object:  Table [dbo].[ARTICULOS]    Script Date: 14-Oct-26 11:37:37 AM ******/
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[ARTICULOS](
+	[ART_COD] [numeric](18, 0) IDENTITY(1,1) NOT NULL,
+	[TIPOART_COD] [int] NOT NULL,
+	[ART_NOMBRE] [char](150) NULL,
+	[UNI_COD_COM] [int] NULL,
+	[UNI_COD_VEN] [int] NULL,
+	[ART_COSTO] [float] NULL,
+	[ART_ULTFECOM] [datetime] NULL,
+	[ART_STOCKMIN] [int] NULL,
+	[ART_STOCKMAX] [int] NULL,
+	[ART_CONVERSION] [numeric](10, 0) NULL,
+	[ART_IVA] [char](2) NULL,
+	[ART_PRECIOBASE] [float] NULL,
+	[ART_PORIVA] [int] NULL,
+	[USUINS] [char](50) NULL,
+	[FECINS] [datetime] NULL,
+	[CODIGO_BARRA] [char](50) NULL,
+	[ART_FOTO] [char](200) NULL,
+	[ART_STOCK] [int] NULL,
+	[ART_OBS] [char](300) NULL,
+	[ART_AGRANEL] [numeric](2, 0) NULL,
+	[ART_KIT] [numeric](18, 0) NULL,
+	[ART_PROMO] [int] NULL,
+	[ART_ESTADO] [varchar](2) NULL,
+	[llevar_web] [bit] NOT NULL,
+	[TIPO_KIT] [varchar](20) NULL
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[ARTICULOS] ADD  CONSTRAINT [DF_ARTICULOS_ART_PROMO]  DEFAULT ((0)) FOR [ART_PROMO]
+GO
+
+ALTER TABLE [dbo].[ARTICULOS] ADD  CONSTRAINT [DF_ARTICULOS_ART_ESTADO]  DEFAULT ('S') FOR [ART_ESTADO]
+GO
+
+ALTER TABLE [dbo].[ARTICULOS] ADD  CONSTRAINT [DF_ARTICULOS_llevar_web]  DEFAULT ((0)) FOR [llevar_web]
+GO
+
+

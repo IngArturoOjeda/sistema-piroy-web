@@ -1,0 +1,46 @@
+=== 1. PIEZAS QUE DEBEN EXISTIR (1 = existe)
+pieza                             existe
+--------------------------------- -----------
+columna ARTICULOS.llevar_web      1
+columna ARTICULOS.TIPO_KIT        1
+tabla CAMBIOS_ARTICULOS           1
+tabla CAMBIOS_STOCK               1
+tabla CAMBIOS_ARTICULOS_KIT       1
+trigger TR_ARTICULOS_CAMBIOS_WEB  1
+trigger TR_STOCK_CAMBIO           1
+trigger TRG_ARTICULOS_KIT_CAMBIOS 1
+
+=== 2. TRIGGERS (deshabilitado debe ser 0)
+tabla                                                                                                                            trigger_nombre                                                                                                                   deshabilitado
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------------------------------------------------------------------------------------------------------- -------------
+APERTURACAJA                                                                                                                     TR_EnviarCorreoCierre_Update                                                                                                     0
+ARTICULOS                                                                                                                        TR_ARTICULOS_CAMBIOS_WEB                                                                                                         0
+ARTICULOS_KIT                                                                                                                    TRG_ARTICULOS_KIT_CAMBIOS                                                                                                        0
+STOCK                                                                                                                            TR_STOCK_CAMBIO                                                                                                                  0
+
+=== 3. ARTICULOS POR llevar_web
+llevar_web articulos
+---------- -----------
+0          230
+1          1485
+
+=== 4. KITS POR TIPO_KIT (NULL = falta clasificar)
+TIPO_KIT             kits
+-------------------- -----------
+PRESENTACION         61
+
+=== 5. PENDIENTES DE ENVIAR (version_actual > version_enviada) Y YA ENVIADOS
+lista     pendientes  al_dia      total
+--------- ----------- ----------- -----------
+articulos 17          0           17
+stock     42          0           42
+kits      NULL        NULL        0
+
+=== 6. ARTICULOS SIN FILA EN CAMBIOS_ARTICULOS (deberia ser 0 despues de la carga inicial)
+sin_fila
+-----------
+1698
+
+=== FIN (no se modifico nada)
+
+Completion time: 2026-10-15T17:41:21.8320171-03:00
