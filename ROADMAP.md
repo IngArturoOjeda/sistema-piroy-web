@@ -221,7 +221,7 @@ Permitir que el asesor:
 - cambie estado comercial.
 
 Etapas:
-1) **Visor de solo lectura** (programado 2026-11-30; falta probarlo en la copia e instalarlo): formulario
+1) **Visor de solo lectura** (programado y probado en la copia 2026-11-30, con rediseño; falta instalarlo en el servidor del negocio): formulario
    `Prg\frm_pedidos_web.prg` del repo RanchoPiroy (menú Ventas > Pedidos Web, departamentos ADMINISTRADOR y MENUOPERA)
    y scripts `07_menu_pedidos_web.sql` / `07_revertir_menu_pedidos_web.sql`. Cubre ver pedidos, detalle y datos de
    contacto. Ver `ARCHITECTURE.md`, "Visor de pedidos en el sistema local".
