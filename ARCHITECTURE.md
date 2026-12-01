@@ -437,10 +437,12 @@ Cliente
 En el sistema VFP (repo RanchoPiroy), el formulario `Prg\frm_pedidos_web.prg` (menú Ventas > Pedidos Web) muestra
 los pedidos de `PEDIDOS_WEB` / `PEDIDOS_WEB_DETALLE`: lista filtrada por fecha de recepción (máx. 92 días, hasta 500
 pedidos, avisa si hay más), estado y cliente (búsqueda literal); datos del cliente; detalle con precio web, subtotal y
-stock actual; pie con pedidos pendientes y último pedido recibido. **Solo lee**: no cambia estados ni escribe nada.
-Abre su propia conexión con la cadena ya cargada por el sistema (no usa `conectar()`/`desconectar()` ni `gncone`) y la
-cierra al terminar cada consulta. Los importes llegan formateados como texto desde SQL Server (`FORMAT`, 2 decimales;
-cantidades y stock con 3). La opción de menú la crean `scripts/sqlserver/07_menu_pedidos_web.sql` (todo o nada, con
+stock actual (en rojo si no alcanza para lo pedido); cabecera con la cantidad de pedidos pendientes y pie con el
+último pedido recibido. Colores del logo AGRO-VETZO, estado en colores, ventana redimensionable. **Solo lee**: no
+cambia estados ni escribe nada. Abre su propia conexión con la cadena ya cargada por el sistema (no usa
+`conectar()`/`desconectar()` ni `gncone`) y la cierra al terminar cada consulta. Importes y cantidades llegan como
+números (`decimal(15,2)` importes, `decimal(15,3)` cantidades y stock) y el formulario les da formato `1.234.567,50`;
+si un valor excediera ese rango la consulta falla con aviso, en vez de mostrar un número cortado. La opción de menú la crean `scripts/sqlserver/07_menu_pedidos_web.sql` (todo o nada, con
 constancia en `seguridad.auditoria`) y la quita `07_revertir_menu_pedidos_web.sql` (solo si las filas coinciden con
 esa constancia). Cambiar el estado comercial, vincular la venta y la anulación quedan para etapas siguientes.
 
