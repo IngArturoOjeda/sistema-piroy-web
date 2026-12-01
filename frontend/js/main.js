@@ -461,7 +461,12 @@ function dibujarSelectorDePresentaciones(lista) {
 
     const contenedor = document.createElement("div");
     contenedor.className = "selector-presentaciones";
-    contenedor.innerHTML = `<h3 class="selector-presentaciones-titulo">¿Cómo querés comprar?</h3>`;
+    contenedor.innerHTML = `
+        <div class="selector-presentaciones-encabezado">
+            <h3 class="selector-presentaciones-titulo">¿Cómo querés comprar?</h3>
+            <p class="selector-presentaciones-ayuda">👇 Tocá o hacé click en una opción para ver los productos</p>
+        </div>
+    `;
 
     const grilla = document.createElement("div");
     grilla.className = "grilla-presentaciones";
@@ -475,6 +480,7 @@ function dibujarSelectorDePresentaciones(lista) {
             <span class="tarjeta-presentacion-icono">${icono}</span>
             <span class="tarjeta-presentacion-titulo">${presentacion.descripcion}</span>
             <span class="tarjeta-presentacion-subtitulo">${subtitulo}</span>
+            <span class="tarjeta-presentacion-accion">Ver productos →</span>
         `;
         boton.addEventListener("click", () => {
             presentacionSeleccionadaActual = presentacion;

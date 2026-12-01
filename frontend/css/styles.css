@@ -339,10 +339,20 @@ body.en-inicio .contenedor-principal {
     padding: 40px 16px;
 }
 
+.selector-presentaciones-encabezado {
+    text-align: center;
+}
+
 .selector-presentaciones-titulo {
     font-size: 1.3rem;
     color: #2c3e50;
     margin: 0;
+}
+
+.selector-presentaciones-ayuda {
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    color: #475569;
 }
 
 .grilla-presentaciones {
@@ -391,6 +401,21 @@ body.en-inicio .contenedor-principal {
 .tarjeta-presentacion-subtitulo {
     font-size: 0.85rem;
     color: #64748b;
+}
+
+.tarjeta-presentacion-accion {
+    margin-top: 10px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background-color: var(--verde-accion);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+}
+
+.tarjeta-presentacion:hover .tarjeta-presentacion-accion {
+    background-color: var(--verde-accion-hover);
 }
 
 @media (max-width: 600px) {
