@@ -826,6 +826,7 @@ Hasta que se confirme una regla distinta, tanto `PRESENTACION` como `COMBO` sigu
 
 El frontend (`frontend/index.html`, `frontend/css/styles.css`, `frontend/js/main.js`) está pensado **móvil primero**, porque la mayoría de los clientes compra desde el celular.
 
+- **Versión de los archivos (caché)**: `index.html` carga `styles.css?v=AAAAMMDD` y `main.js?v=AAAAMMDD`. El servidor no manda `Cache-Control` para `/frontend/`, y los navegadores de celular siguen usando la copia guardada aunque el archivo haya cambiado. **Cada vez que se cambie `styles.css` o `main.js`, subir ese número en `index.html`** (la fecha del cambio). Si no, los clientes del celular no ven el cambio.
 - **Paleta de marca**: tokens en `:root` (`--marron`, `--verde-accion`, `--verde-claro`, `--fondo`, `--texto`), tomados del logo `frontend/assets/images/logo-vete.jpg`. El verde del logo tal cual no alcanza contraste AA con texto blanco, por eso los botones usan `--verde-accion`.
 - **Categorías**: barra de enlaces bajo la cabecera fija (en celular se desliza horizontalmente). Al elegir una se va a `/catalogo?categoria=…`, se sube a la sección (`irAlInicioDeLaVista`) y el título muestra el nombre de la categoría. Ya no hay menú lateral.
 - **Cabecera**: fija; una fila con logo (enlace a la portada), buscador, Combos y Carrito, y debajo la barra de categorías. En celular la fila es una sola, con los botones solo con iconos. (El botón "Ver Promos" de la cabecera se retiró: las promociones ahora son la sección "Promoción vigente" de la portada.)
