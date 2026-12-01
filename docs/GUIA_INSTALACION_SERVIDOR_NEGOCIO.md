@@ -134,3 +134,30 @@ volver a encenderse la tarea retoma lo pendiente: nada se pierde.
 - Cuando el servicio de Render sea de pago (o se duerma menos), conviene subir `TIMEOUT_SEGUNDOS` solo si aparecen
   errores de conexión.
 - `ADMIN_API_KEY` ya se borró de Render y del `.env` de desarrollo (2026-10-20).
+
+## 9. Visor de pedidos web en el sistema VFP (menú Ventas > Pedidos Web)
+
+Formulario de **solo lectura** para ver los pedidos que baja el sincronizador (no cambia nada en la base). Archivos:
+`Prg\frm_pedidos_web.prg` (repo RanchoPiroy) y `scripts/sqlserver/07_menu_pedidos_web.sql` /
+`07_revertir_menu_pedidos_web.sql` (este repo).
+
+Los dos scripts se corren **completos en una ventana nueva de SSMS** (sin transacción abierta y con
+`IMPLICIT_TRANSACTIONS OFF`, que es lo normal); si no, se niegan a correr y no cambian nada.
+
+**Prueba primero en una copia de `Piroy`** (por ejemplo la de la PC de desarrollo, sin sincronizador apuntándola): si no
+tiene las tablas, correr `06_pedidos_web.sql`; cargar 2 o 3 pedidos de prueba con datos ficticios; correr el script de
+menú con `@base_esperada` = nombre de la copia; probar el visor con el EXE compilado.
+
+Instalación en el servidor del negocio:
+
+1. En VFP, agregar `Prg\frm_pedidos_web.prg` al proyecto `RanchoPiroy.pjx` (Proyecto > Agregar): el menú lo abre por
+   macro (`do frm_pedidos_web`), así que la compilación no lo encuentra sola. Recompilar el EXE.
+2. Respaldo de `Piroy`. Instalar el EXE nuevo en **todos** los puestos (con el sistema cerrado).
+3. En SSMS, sobre `Piroy`, correr `07_menu_pedidos_web.sql`. Si la opción ya existe o algo no cuadra, no cambia nada y
+   lo dice.
+4. Los usuarios vuelven a entrar al sistema (el menú se arma al iniciar sesión) y abren Ventas > Pedidos Web.
+5. Comparar en el visor un pedido real conocido (cliente, artículos, cantidades, total).
+
+Reversión: 1) los puestos cierran el sistema; 2) correr `07_revertir_menu_pedidos_web.sql` (solo borra las filas que
+creó la instalación, según su constancia en `seguridad.auditoria`; si algo cambió, no borra nada y avisa); 3) volver al
+EXE anterior; 4) los usuarios vuelven a entrar.

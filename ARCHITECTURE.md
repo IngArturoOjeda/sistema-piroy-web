@@ -415,8 +415,8 @@ una única transacción (rollback si cualquier fase falla):
    `pedido_detalle_componentes`, y hace commit.
 
 Ya no inserta nada en SQL Server directamente. El flujo hacia SQL Server
-(sincronizador descargando pedidos desde PostgreSQL) está en curso — Fase 11 del
-`ROADMAP.md`. Hecho en la web: `GET /api/sync/pedidos-pendientes` (cabecera + detalle de los
+(sincronizador descargando pedidos desde PostgreSQL) está hecho — Fase 11 del
+`ROADMAP.md`, verificada con un pedido real. Hecho en la web: `GET /api/sync/pedidos-pendientes` (cabecera + detalle de los
 `PENDIENTE`, máx. 200 por llamada; `despues_de` pagina para que un pedido con error no trabe a los nuevos) y `POST /api/sync/pedidos/{id}/recibido` (idempotente), ambos con `X-API-Key`.
 El sincronizador (`sincronizar_pedidos`, primer paso de cada corrida; sus errores no frenan artículos, kits ni stock)
 guarda cada pedido en `PEDIDOS_WEB` + `PEDIDOS_WEB_DETALLE` (script `06_pedidos_web.sql`) en una transacción y
@@ -429,7 +429,20 @@ Cliente
   -> PostgreSQL (pedido_cabecera con estado_sync='PENDIENTE')
   -> sincronizador
   -> SQL Server
+  -> visor VFP "Pedidos Web" (solo lectura)
 ```
+
+### Visor de pedidos en el sistema local (Fase 12, primera etapa)
+
+En el sistema VFP (repo RanchoPiroy), el formulario `Prg\frm_pedidos_web.prg` (menú Ventas > Pedidos Web) muestra
+los pedidos de `PEDIDOS_WEB` / `PEDIDOS_WEB_DETALLE`: lista filtrada por fecha de recepción (máx. 92 días, hasta 500
+pedidos, avisa si hay más), estado y cliente (búsqueda literal); datos del cliente; detalle con precio web, subtotal y
+stock actual; pie con pedidos pendientes y último pedido recibido. **Solo lee**: no cambia estados ni escribe nada.
+Abre su propia conexión con la cadena ya cargada por el sistema (no usa `conectar()`/`desconectar()` ni `gncone`) y la
+cierra al terminar cada consulta. Los importes llegan formateados como texto desde SQL Server (`FORMAT`, 2 decimales;
+cantidades y stock con 3). La opción de menú la crean `scripts/sqlserver/07_menu_pedidos_web.sql` (todo o nada, con
+constancia en `seguridad.auditoria`) y la quita `07_revertir_menu_pedidos_web.sql` (solo si las filas coinciden con
+esa constancia). Cambiar el estado comercial, vincular la venta y la anulación quedan para etapas siguientes.
 
 ## Política de cantidades: unidades web enteras
 

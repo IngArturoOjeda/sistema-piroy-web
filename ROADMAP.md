@@ -203,7 +203,7 @@ Decisiones (2026-10-23): tablas nuevas `PEDIDOS_WEB` y `PEDIDOS_WEB_DETALLE` en 
 de Render y el detalle repite las columnas de `detalllepresupuesto`, para que el formulario VFP lo consulte como un
 presupuesto); el pedido web NO descuenta stock; `valor_descuento` = 0 (la web solo guarda el precio cobrado).
 Etapas: 1) rutas `GET /api/sync/pedidos-pendientes` y `POST /api/sync/pedidos/{id}/recibido` (hecha);
-2) script de tablas `scripts/sqlserver/06_pedidos_web.sql` (hecha y corrida en `Piroy` el 2026-10-23); 3) el sincronizador baja y guarda; 4) prueba real con un pedido (hecha). Sigue la Fase 12 (formulario VFP).
+2) script de tablas `scripts/sqlserver/06_pedidos_web.sql` (hecha y corrida en `Piroy` el 2026-10-23); 3) el sincronizador baja y guarda; 4) prueba real con un pedido (hecha). Sigue la Fase 12 (formulario VFP; su primera etapa, el visor de solo lectura, está programada).
 
 Implementar:
 - consulta de pedidos `PENDIENTE`;
@@ -212,13 +212,23 @@ Implementar:
 - marcar `RECIBIDO` solo después del éxito.
 
 ## Fase 12 — Formulario VFP
-Estado: PENDIENTE
+Estado: EN CURSO
 
 Permitir que el asesor:
 - vea pedidos web;
 - consulte detalles;
 - contacte al cliente;
 - cambie estado comercial.
+
+Etapas:
+1) **Visor de solo lectura** (programado 2026-11-30; falta probarlo en la copia e instalarlo): formulario
+   `Prg\frm_pedidos_web.prg` del repo RanchoPiroy (menú Ventas > Pedidos Web, departamentos ADMINISTRADOR y MENUOPERA)
+   y scripts `07_menu_pedidos_web.sql` / `07_revertir_menu_pedidos_web.sql`. Cubre ver pedidos, detalle y datos de
+   contacto. Ver `ARCHITECTURE.md`, "Visor de pedidos en el sistema local".
+2) Pendiente: cambiar el estado comercial (historial, notas, permisos), vincular el pedido con la venta (por `FAC_ID`),
+   y que al anular la factura el pedido pase a anulado (control dentro del formulario de anulación). El diseño de
+   estados fue revisado y quedó con hallazgos abiertos; se retoma después del visor.
+3) Pendiente: cargar el pedido web en la venta («Cargar Pedido Web») y subir los estados a la web.
 
 ## Fase 13 — Administrador web
 Estado: PARCIALMENTE COMPLETADA
