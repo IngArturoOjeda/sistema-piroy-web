@@ -1,5 +1,6 @@
 /* 0. Paleta de marca (tomada del logo AGRO-VETZO) */
 :root {
+    --ancho-pagina: 1800px;       /* ancho máximo del contenido (cabecera, menú, portada y pie), centrado */
     --marron: #603000;            /* marrón del logo: cabecera y títulos */
     --verde: #3C9C18;             /* verde del logo: acentos */
     --verde-accion: #2E7A12;      /* verde oscurecido para botones con texto blanco (contraste AA) */
@@ -559,7 +560,7 @@ body.en-inicio .contenedor-principal {
     justify-content: flex-start; /* 🔑 CAMBIADO: Los pega hacia la izquierda en lugar de separarlos */
     margin: 0 auto;            /* Centra la fila si la pantalla es gigante */
     width: 100%;               /* 🌟 Obliga a la fila a usar todo el ancho disponible */
-    max-width: 1400px;         /* 🌟 Permite que se estire casi hasta los bordes del monitor */
+    max-width: var(--ancho-pagina); /* 🌟 Permite que se estire casi hasta los bordes del monitor */
     padding: 0 10px;           /* 🌟 Deja un respiro de 10px en los extremos para que no toque el borde del vidrio */
     gap: 15px;                 /* Separa el logo de la barra de búsqueda */
 }
@@ -1467,7 +1468,7 @@ body.en-inicio .contenedor-principal {
 }
 
 .pie-contenido {
-    max-width: 1400px;
+    max-width: var(--ancho-pagina);
     margin: 0 auto;
     padding: 32px 20px 24px;
     display: grid;
@@ -1652,7 +1653,7 @@ body.en-inicio .contenedor-principal {
    No tiene overflow propio: un contenedor con desplazamiento recortaria el panel desplegable. */
 .barra-categorias {
     position: relative;
-    max-width: 1400px;
+    max-width: var(--ancho-pagina);
     margin: 6px auto 0;
     padding: 0 10px 2px;
     display: flex;
@@ -1816,7 +1817,7 @@ body.en-inicio .contenedor-principal {
 
 /* ===== Portada: banner + Promocion vigente + una seccion por categoria ===== */
 .contenido-inicio {
-    max-width: 1400px;
+    max-width: var(--ancho-pagina);
     margin: 0 auto;
     padding: 20px;
 }
@@ -1860,29 +1861,10 @@ body.en-inicio .contenedor-principal {
     padding: 10px 24px;
 }
 
-/* En tablet y celular cada seccion es una fila que se desliza con el dedo (la pagina no se hace interminable) */
+/* Cada categoria de la portada es un carrusel de una fila (.carrusel-cards, igual que "Promocion vigente"):
+   la pagina no se hace interminable aunque haya decenas de categorias */
 @media (max-width: 899px) {
-    .seccion-categoria .cuadricula-productos {
-        display: flex;
-        overflow-x: auto;
-        gap: 12px;
-        scroll-snap-type: x proximity;
-        padding-bottom: 8px;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .seccion-categoria .card-producto {
-        flex: 0 0 min(72%, 260px);
-        scroll-snap-align: start;
-    }
-
     .contenido-inicio {
         padding: 14px 12px;
-    }
-}
-
-@media (min-width: 900px) {
-    .seccion-categoria .cuadricula-productos {
-        grid-template-columns: repeat(4, 1fr);
     }
 }

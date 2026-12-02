@@ -84,6 +84,7 @@ let cargandoProductos = false; // Nos avisa si el sistema está ocupado hablando
 let finDeStock = false;     // Se volverá true cuando Python nos devuelva una lista vacía []
 let categoriaSeleccionadaActual = "Todos"; // 🌟 NUEVO: Sabe qué botón lateral está activo
 let vistaActual = "INICIO"; // "INICIO" | "CATALOGO" | "PROMOCIONES" | "COMBOS" | "PRODUCTO"
+let actualizarFlechasPortada = []; // flechas de los carruseles de la portada; se recalculan con ella a la vista
 // Página de un producto: desde dónde se entró y qué artículo se está viendo
 let vistaAntesDeProducto = "INICIO";
 let scrollAntesDeProducto = 0;
@@ -587,7 +588,12 @@ function formatoPrecio(valor) {
 }
 
 // 4. DIBUJAR TARJETAS DE PRODUCTOS
-function dibujarArticulos(listaArticulos, contenedor = contenedorCardsUI) {
+// agregar = true: suma las tarjetas al final sin borrar las que ya están (carruseles de la portada)
+function dibujarArticulos(listaArticulos, contenedor = contenedorCardsUI, agregar = false) {
+    if (agregar) {
+        listaArticulos.forEach(articulo => contenedor.appendChild(crearTarjetaArticulo(articulo)));
+        return;
+    }
     contenedor.innerHTML = "";
 
     if (listaArticulos.length === 0) {
@@ -601,71 +607,73 @@ function dibujarArticulos(listaArticulos, contenedor = contenedorCardsUI) {
         return; // Frenamos la función aquí para que no intente hacer el forEach de abajo
     }
 
-    listaArticulos.forEach(articulo => {
-        const divCard = document.createElement("div");
-        divCard.className = "card-producto";
+    listaArticulos.forEach(articulo => contenedor.appendChild(crearTarjetaArticulo(articulo)));
+}
 
-        const sinStock = estaSinStock(articulo);
-        const bloqueado = sinStock;
-        let textoBoton = "🛒 AGREGAR AL CARRITO ";
-        if (sinStock) textoBoton = "Sin stock";
+function crearTarjetaArticulo(articulo) {
+    const divCard = document.createElement("div");
+    divCard.className = "card-producto";
 
-        const etiquetaUnidad = etiquetaUnidadVenta(articulo);
+    const sinStock = estaSinStock(articulo);
+    const bloqueado = sinStock;
+    let textoBoton = "🛒 AGREGAR AL CARRITO ";
+    if (sinStock) textoBoton = "Sin stock";
 
-        // El enlace es real (href): sirve con clic derecho, "abrir en pestaña nueva" y teclado
-        const hrefProducto = urlProducto(articulo);
+    const etiquetaUnidad = etiquetaUnidadVenta(articulo);
 
-        // Con promoción vigente: precio original tachado + precio promocional + insignia "-X %".
-        // (los números del servidor son enteros; ningún texto del servidor va en estos fragmentos)
-        const enPromo = articulo.precio_original != null;
-        const insigniaHtml = (enPromo && articulo.descuento_porcentaje)
-            ? `<span class="insignia-descuento">-${articulo.descuento_porcentaje}%<span class="solo-lectores"> de descuento</span></span>`
-            : "";
-        const precioHtml = enPromo
-            ? `<p class="precio precio-con-promo">
-                    <s class="precio-original"><span class="solo-lectores">Precio anterior: </span>PYG ${formatoPrecio(articulo.precio_original)}</s>
-                    <span class="precio-vigente"><span class="solo-lectores">Precio promocional: </span><span class="precio-moneda">PYG</span> ${formatoPrecio(articulo.precio)}</span>
-               </p>`
-            : `<p class="precio"><span class="precio-moneda">PYG</span> ${formatoPrecio(articulo.precio)}</p>`;
+    // El enlace es real (href): sirve con clic derecho, "abrir en pestaña nueva" y teclado
+    const hrefProducto = urlProducto(articulo);
 
-        divCard.innerHTML = `
-            <div class="imagen-producto">
-                ${insigniaHtml}
-                <a class="enlace-producto" href="${hrefProducto}" tabindex="-1" aria-hidden="true">
-                    <img src="${escaparHtml(articulo.imagen)}" alt="${escaparHtml(articulo.nombre)}" loading="lazy">
-                </a>
+    // Con promoción vigente: precio original tachado + precio promocional + insignia "-X %".
+    // (los números del servidor son enteros; ningún texto del servidor va en estos fragmentos)
+    const enPromo = articulo.precio_original != null;
+    const insigniaHtml = (enPromo && articulo.descuento_porcentaje)
+        ? `<span class="insignia-descuento">-${articulo.descuento_porcentaje}%<span class="solo-lectores"> de descuento</span></span>`
+        : "";
+    const precioHtml = enPromo
+        ? `<p class="precio precio-con-promo">
+                <s class="precio-original"><span class="solo-lectores">Precio anterior: </span>PYG ${formatoPrecio(articulo.precio_original)}</s>
+                <span class="precio-vigente"><span class="solo-lectores">Precio promocional: </span><span class="precio-moneda">PYG</span> ${formatoPrecio(articulo.precio)}</span>
+           </p>`
+        : `<p class="precio"><span class="precio-moneda">PYG</span> ${formatoPrecio(articulo.precio)}</p>`;
+
+    divCard.innerHTML = `
+        <div class="imagen-producto">
+            ${insigniaHtml}
+            <a class="enlace-producto" href="${hrefProducto}" tabindex="-1" aria-hidden="true">
+                <img src="${escaparHtml(articulo.imagen)}" alt="${escaparHtml(articulo.nombre)}" loading="lazy">
+            </a>
+        </div>
+        <div class="info-producto">
+            <h3><a class="enlace-producto" href="${hrefProducto}">${escaparHtml(articulo.nombre)}</a></h3>
+            ${precioHtml}
+            <div class="etiquetas-producto">
+                <span class="stock-info ${sinStock ? 'agotado' : 'disponible'}">
+                    ${sinStock ? 'Sin stock' : `Stock: ${esUnidadWebEntera(articulo) ? maximoVendibleWeb(articulo) : articulo.stock_disponible}`}
+                </span>
+                ${etiquetaUnidad ? `<span class="unidad-producto">${escaparHtml(etiquetaUnidad)}</span>` : ''}
             </div>
-            <div class="info-producto">
-                <h3><a class="enlace-producto" href="${hrefProducto}">${escaparHtml(articulo.nombre)}</a></h3>
-                ${precioHtml}
-                <div class="etiquetas-producto">
-                    <span class="stock-info ${sinStock ? 'agotado' : 'disponible'}">
-                        ${sinStock ? 'Sin stock' : `Stock: ${esUnidadWebEntera(articulo) ? maximoVendibleWeb(articulo) : articulo.stock_disponible}`}
-                    </span>
-                    ${etiquetaUnidad ? `<span class="unidad-producto">${escaparHtml(etiquetaUnidad)}</span>` : ''}
-                </div>
-            </div>
-            <button class="btn-comprar" ${bloqueado ? "disabled" : ""}>${textoBoton}</button>
-        `;
+        </div>
+        <button class="btn-comprar" ${bloqueado ? "disabled" : ""}>${textoBoton}</button>
+    `;
 
-        const botonComprar = divCard.querySelector(".btn-comprar");
-        if (!bloqueado) {
-            botonComprar.addEventListener("click", () => {
-                comprarArticulo(articulo.id, articulo);
-            });
-        }
-
-        divCard.querySelectorAll(".enlace-producto").forEach(enlace => {
-            enlace.addEventListener("click", evento => {
-                // Con Ctrl/Cmd/Mayús o botón del medio, el navegador abre el enlace normalmente
-                if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
-                evento.preventDefault();
-                abrirProducto(articulo);
-            });
+    const botonComprar = divCard.querySelector(".btn-comprar");
+    if (!bloqueado) {
+        botonComprar.addEventListener("click", () => {
+            comprarArticulo(articulo.id, articulo);
         });
+    }
 
-        contenedor.appendChild(divCard);
+    divCard.querySelectorAll(".enlace-producto").forEach(enlace => {
+        enlace.addEventListener("click", evento => {
+            // Con Ctrl/Cmd/Mayús o botón del medio, el navegador abre el enlace normalmente
+            if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+            evento.preventDefault();
+            abrirProducto(articulo);
+        });
     });
+
+    return divCard;
 }
 
 // 5. SELECCIONAR Y AGRUPAR ARTÍCULO EN EL CARRITO
@@ -1282,6 +1290,7 @@ function mostrarVista(nombre) {
     if (nombre !== "PRODUCTO") articuloDetalleActual = null;
     document.title = TITULO_PAGINA_ORIGINAL; // la página del producto y la de promociones lo cambian después
     actualizarSeccionPromo();
+    actualizarCarruselesPortada();
     marcarCategoriaActiva();
     cerrarPanelCategorias();
 }
@@ -1398,18 +1407,21 @@ window.addEventListener("popstate", () => {
 });
 
 // ----------------------------------------------------
-// CARRUSEL DE TARJETAS (flechas anterior/siguiente). Lo usa "Promoción vigente".
+// CARRUSEL DE TARJETAS (flechas anterior/siguiente). Lo usan "Promoción vigente" y cada categoría de la portada.
 // Es una fila con desplazamiento nativo (también con el dedo en el celular); las flechas
 // mueven casi un ancho completo y se deshabilitan en los extremos.
 // ----------------------------------------------------
-function enlazarCarrusel(pista, btnAnterior, btnSiguiente) {
+// hayMas: si la fila todavía puede crecer (carga progresiva), "siguiente" no se desactiva al llegar al final
+function enlazarCarrusel(pista, btnAnterior, btnSiguiente, hayMas = () => false) {
     const paso = () => Math.max(pista.clientWidth * 0.9, 220);
     const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Tolerancia: el scroll-snap puede dejar la fila a un par de píxeles del extremo (padding de la pista)
+    const TOLERANCIA = 8;
     const actualizar = () => {
         const maximo = pista.scrollWidth - pista.clientWidth;
-        btnAnterior.disabled = pista.scrollLeft <= 1;
-        btnSiguiente.disabled = pista.scrollLeft >= maximo - 1;
+        btnAnterior.disabled = pista.scrollLeft <= TOLERANCIA;
+        btnSiguiente.disabled = pista.scrollLeft >= maximo - TOLERANCIA && !hayMas();
     };
     const mover = direccion => {
         const cantidad = direccion * paso();
@@ -1784,12 +1796,67 @@ function dibujarDetalleProducto(articulo) {
 }
 
 // ----------------------------------------------------
-// PORTADA: una sección por categoría (GET /api/articulos/portada), cada una con su botón VER TODOS
+// PORTADA: un carrusel por categoría (GET /api/articulos/portada), cada uno con flechas y su botón VER TODOS
 // ----------------------------------------------------
 const ARTICULOS_POR_CATEGORIA_EN_PORTADA = 8;
-// Con muchas categorías la portada no crece sin límite: muestra las que tienen más artículos; el resto está en el
-// desplegable de categorías y en el catálogo
-const MAX_SECCIONES_EN_PORTADA = 10;
+// Todas las categorías publicadas (el backend acepta hasta 50): cada una ocupa una sola fila, así la portada
+// no se hace interminable aunque sean decenas. Van de la que tiene más artículos a la que tiene menos.
+const MAX_SECCIONES_EN_PORTADA = 50;
+// Cada carrusel arranca con los de la portada y, al acercarse al final, trae el resto de la categoría del catálogo
+// (GET /api/articulos/?categoria=) de a este lote, sin repetir los que ya muestra, hasta mostrarlos todos
+const LOTE_CARRUSEL_PORTADA = 24;
+
+// Engancha la carga progresiva a un carrusel de la portada. Devuelve traerMas (revisa si hace falta traer más y lo
+// trae) y hayMas (si la categoría todavía tiene artículos sin mostrar).
+function enlazarCargaProgresiva(pista, categoria, articulosIniciales, alCargar) {
+    const mostrados = new Set(articulosIniciales.map(articulo => articulo.id));
+    let pagina = 1;
+    let cargando = false;
+    // Si la portada trajo menos que su tope, la categoría ya está completa
+    let completa = articulosIniciales.length < ARTICULOS_POR_CATEGORIA_EN_PORTADA;
+
+    // Trae más recién cuando el cliente movió el carrusel (al abrir la portada no se piden 30 lotes de golpe), o si
+    // en una pantalla ancha ya entran todas las tarjetas y no hay nada que deslizar. El margen de 8 px cubre el
+    // acomodo del scroll-snap al cargar.
+    const cercaDelFinal = () => {
+        const sinDesplazamiento = pista.scrollWidth <= pista.clientWidth + 8;
+        const movido = pista.scrollLeft > 8;
+        return sinDesplazamiento || (movido && pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - pista.clientWidth * 1.5);
+    };
+
+    const traerMas = async () => {
+        if (cargando || completa || vistaActual !== "INICIO" || !cercaDelFinal()) return;
+        cargando = true;
+        try {
+            // El catálogo va por código y la portada pone primero los que tienen foto: se saltean los ya mostrados
+            let nuevos = [];
+            while (nuevos.length === 0 && !completa) {
+                const respuesta = await fetch(`/api/articulos/?pagina=${pagina}&limite=${LOTE_CARRUSEL_PORTADA}&categoria=${encodeURIComponent(categoria)}`);
+                if (!respuesta.ok) throw new Error(`Error ${respuesta.status} al cargar más de ${categoria}`);
+                const lote = await respuesta.json();
+                pagina++;
+                if (lote.length < LOTE_CARRUSEL_PORTADA) completa = true;
+                nuevos = lote.filter(articulo => !mostrados.has(articulo.id));
+            }
+            nuevos.forEach(articulo => mostrados.add(articulo.id));
+            dibujarArticulos(nuevos, pista, true);
+        } catch (error) {
+            // Se reintenta en el próximo desplazamiento; mientras tanto, VER TODOS lleva a la categoría completa
+            console.error("No se pudieron cargar más artículos del carrusel:", error);
+            return;
+        } finally {
+            cargando = false;
+        }
+        alCargar();
+        traerMas(); // si todavía queda espacio (pantallas anchas), sigue trayendo
+    };
+
+    pista.addEventListener("scroll", traerMas, { passive: true });
+    return { traerMas, hayMas: () => !completa };
+}
+function actualizarCarruselesPortada() {
+    if (vistaActual === "INICIO") actualizarFlechasPortada.forEach(actualizar => actualizar());
+}
 
 function mostrarEstadoPortada(texto, conReintento = false) {
     const caja = document.createElement("div");
@@ -1838,23 +1905,44 @@ function dibujarPortada(secciones) {
         verTodos.dataset.rutaInterna = "";
         verTodos.textContent = "VER TODOS";
         verTodos.setAttribute("aria-label", `Ver todos los artículos de ${seccion.categoria}`);
-        acciones.append(verTodos);
+
+        const flechas = document.createElement("div");
+        flechas.className = "carrusel-flechas";
+        const anterior = document.createElement("button");
+        anterior.type = "button";
+        anterior.className = "carrusel-flecha";
+        anterior.textContent = "‹";
+        anterior.setAttribute("aria-label", `${seccion.categoria}: artículos anteriores`);
+        const siguiente = document.createElement("button");
+        siguiente.type = "button";
+        siguiente.className = "carrusel-flecha";
+        siguiente.textContent = "›";
+        siguiente.setAttribute("aria-label", `${seccion.categoria}: más artículos`);
+        flechas.append(anterior, siguiente);
+
+        acciones.append(verTodos, flechas);
         cabecera.append(titulo, acciones);
 
-        const grilla = document.createElement("div");
-        grilla.className = "cuadricula-productos";
-        dibujarArticulos(seccion.articulos, grilla);
+        const pista = document.createElement("div");
+        pista.className = "carrusel-cards";
+        dibujarArticulos(seccion.articulos, pista);
 
-        contenedor.append(cabecera, grilla);
+        contenedor.append(cabecera, pista);
+        const carga = enlazarCargaProgresiva(pista, seccion.categoria, seccion.articulos, () => actualizarFlechas());
+        const actualizarFlechas = enlazarCarrusel(pista, anterior, siguiente, carga.hayMas);
+        const traerMas = carga.traerMas;
+        actualizarFlechasPortada.push(() => { actualizarFlechas(); traerMas(); });
         return contenedor;
     });
     seccionesCategoriasUI.replaceChildren(...nodos);
+    actualizarCarruselesPortada();
 }
 
 async function cargarPortada() {
     if (cargandoPortada) return;
     cargandoPortada = true;
     mostrarEstadoPortada("Cargando artículos...");
+    actualizarFlechasPortada = [];
     try {
         const respuesta = await fetch(`/api/articulos/portada?por_categoria=${ARTICULOS_POR_CATEGORIA_EN_PORTADA}&max_categorias=${MAX_SECCIONES_EN_PORTADA}`);
         if (!respuesta.ok) throw new Error(`Error ${respuesta.status} al cargar la portada`);

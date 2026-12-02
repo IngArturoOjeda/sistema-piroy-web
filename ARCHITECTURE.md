@@ -339,12 +339,18 @@ dirección funciona al recargar y al compartirla, y el carrito (que vive en memo
 "← Volver a la tienda" hacen "Atrás" si se entró desde la tienda y llevan a la portada si se llegó directo. Una ruta
 desconocida muestra la portada; `/combos` sin combos publicados también vuelve a la portada.
 
-**Portada (`/`):** banner, "Promoción vigente" y **una sección por categoría, hasta 10** (las que tienen más artículos;
-`MAX_SECCIONES_EN_PORTADA`), de hasta 8 artículos cada una, con un botón
-**VER TODOS** hacia `/catalogo?categoria=NOMBRE`), más un botón **VER TODO EL CATÁLOGO**. Las secciones salen de una sola
+**Portada (`/`):** banner, "Promoción vigente" y **un carrusel por categoría, todas las publicadas** (pide
+`max_categorias=50`, el tope del backend: `MAX_SECCIONES_EN_PORTADA`; de la que tiene más artículos a la que tiene menos),
+con flechas ‹ › y un botón **VER TODOS** hacia `/catalogo?categoria=NOMBRE`, más un botón **VER TODO EL CATÁLOGO**.
+Cada carrusel arranca con 8 artículos y, cuando el cliente lo mueve y se acerca al final, trae el resto de la
+categoría de a 24 con `GET /api/articulos/?categoria=` (`enlazarCargaProgresiva`), salteando los que ya muestra (la
+portada pone primero los que tienen foto y el catálogo va por código), hasta mostrarlos **todos**. Al abrir la
+portada no se pide ningún lote extra (salvo que en una pantalla muy ancha no haya nada que deslizar), y "siguiente"
+no se desactiva mientras la categoría tenga artículos sin traer. Las secciones salen de una sola
 llamada a `GET /api/articulos/portada` (`cargarPortada`, `dibujarPortada`; se pide una vez y, si falla, muestra un mensaje con
-"Reintentar"); cada sección reutiliza `dibujarArticulos(lista, contenedor)`. En escritorio las secciones son una grilla de
-4 columnas; en tablet y celular, una fila que se desliza con el dedo. La portada **no** pide el catálogo completo.
+"Reintentar"); cada sección reutiliza `dibujarArticulos(lista, contenedor)`. Cada sección es una sola fila (`.carrusel-cards`
+con `enlazarCarrusel`, igual que "Promoción vigente") que también se desliza con el dedo, así la portada no se hace
+interminable con decenas de categorías; las flechas se recalculan al volver a la portada (`actualizarCarruselesPortada`). La portada **no** pide el catálogo completo.
 
 **Catálogo (`/catalogo`):** título "EXPLORÁ NUESTRO CATÁLOGO" y la grilla con scroll infinito de siempre (30 por lote,
 selector de formas de compra por categoría, aviso "Cargando", precarga de presentaciones). La URL manda:
