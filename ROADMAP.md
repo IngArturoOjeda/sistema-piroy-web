@@ -188,13 +188,15 @@ Estado: COMPLETADA
   `docs/GUIA_PUESTA_EN_PRODUCCION.md`.
 
 ## Fase 10 — Tipos de artículos
-Estado: PARCIALMENTE COMPLETADA
+Estado: COMPLETADA
 
-Ya realizado:
-- carga inicial manual de 42 tipos de artículos en PostgreSQL.
+Realizado:
+- carga inicial manual de 42 tipos de artículos en PostgreSQL;
+- envío automático de tipos y unidades (`TIPOARTICULO` y `UNIDADMEDIDA`): el sincronizador manda la lista completa
+  a `POST /api/sync/catalogos` antes de los artículos (ver Fase 14).
 
-Pendiente:
-- automatizar la sincronización futura de tipos desde SQL Server hacia PostgreSQL.
+Límite conocido: se envía solo cuando hay artículos pendientes; un tipo nuevo o renombrado sin cambios de artículos
+llega a la web en la siguiente corrida que los tenga.
 
 ## Fase 11 — Pedidos web hacia SQL Server
 Estado: HECHA (2026-10-23; verificada con un pedido real: llegó a `PEDIDOS_WEB` y `PEDIDOS_WEB_DETALLE` en `Piroy` en menos de 5 minutos)
@@ -203,12 +205,12 @@ Decisiones (2026-10-23): tablas nuevas `PEDIDOS_WEB` y `PEDIDOS_WEB_DETALLE` en 
 de Render y el detalle repite las columnas de `detalllepresupuesto`, para que el formulario VFP lo consulte como un
 presupuesto); el pedido web NO descuenta stock; `valor_descuento` = 0 (la web solo guarda el precio cobrado).
 Etapas: 1) rutas `GET /api/sync/pedidos-pendientes` y `POST /api/sync/pedidos/{id}/recibido` (hecha);
-2) script de tablas `scripts/sqlserver/06_pedidos_web.sql` (hecha y corrida en `Piroy` el 2026-10-23); 3) el sincronizador baja y guarda; 4) prueba real con un pedido (hecha). Sigue la Fase 12 (formulario VFP; su primera etapa, el visor de solo lectura, está programada).
+2) script de tablas `scripts/sqlserver/06_pedidos_web.sql` (hecha y corrida en `Piroy` el 2026-10-23); 3) el sincronizador baja y guarda (hecha); 4) prueba real con un pedido (hecha). Sigue la Fase 12 (formulario VFP; su primera etapa, el visor de solo lectura, está programada).
 
-Implementar:
+Implementado:
 - consulta de pedidos `PENDIENTE`;
 - inserción cabecera + detalle en transacción;
-- `id_pedido_web UNIQUE`;
+- sin duplicados: id_pedido_web es clave primaria de PEDIDOS_WEB (script 06) y, además, el sincronizador verifica si ya existe antes de insertar;
 - marcar `RECIBIDO` solo después del éxito.
 
 ## Fase 12 — Formulario VFP
@@ -292,9 +294,9 @@ El sincronizador corre solo en el servidor del negocio: tarea «AGRO-VETZO Sincr
 el resultado en `sincronizador.log`. Verificado: una venta real llega a la web sola en menos de 5 minutos. No hace falta un
 servicio de Windows propio. Pasos de instalación: `docs/GUIA_INSTALACION_SERVIDOR_NEGOCIO.md`.
 
-### Migración al servidor del negocio (en curso desde 2026-10-14)
-El SQL Server que se usó hasta ahora era una copia de pruebas; la base real es `Piroy` (SQL Server 2012, instancia
-`DESKTOP-8TG4CTH`, sin `llevar_web`, `TIPO_KIT`, tablas `CAMBIOS_*` ni triggers). Los scripts, para correr en SSMS con
+### Migración al servidor del negocio (HECHA: 2026-10-14 a 2026-10-20)
+El SQL Server que se usó hasta entonces era una copia de pruebas; la base real es `Piroy` (SQL Server 2012, instancia
+`DESKTOP-8TG4CTH`, que no tenía `llevar_web`, `TIPO_KIT`, tablas `CAMBIOS_*` ni triggers). Los scripts, para correr en SSMS con
 respaldo previo, están en `scripts/sqlserver/`:
 - `00_diagnostico_solo_lectura.sql` y `99_verificacion_solo_lectura.sql` (no modifican nada);
 - `01_estructura.sql` (columnas y tablas), `02_datos_llevar_web_y_tipo_kit.sql` (`llevar_web` copiado de la web; todos los kits como PRESENTACION),
@@ -421,8 +423,8 @@ Hoy `/` muestra todo el catálogo con scroll infinito y un menú lateral. Objeti
    HECHA (probada en Chrome real a 320-1280 px: portada con una sección por categoría, VER TODOS, `/catalogo` con
    `?categoria=` y `?buscar=`, Atrás/Adelante, recarga directa, búsqueda sobre todo el catálogo, pie con categorías).
    Ajuste posterior (2026-10-13): con muchos tipos de artículos las categorías van en un desplegable
-   "Categorías ▾" (en vez de una fila de botones), la portada muestra como máximo las 10 secciones con más artículos
-   (`max_categorias`) y el pie lista 8 + "Ver todas"; probado con 42 categorías simuladas de 320 a 1280 px.
+   "Categorías ▾" (en vez de una fila de botones), la portada mostraba como máximo 10 secciones (desde el 2026-12-01,
+   un carrusel por cada categoría publicada, hasta 50: `MAX_SECCIONES_EN_PORTADA`) y el pie lista 8 + "Ver todas"; probado con 42 categorías simuladas de 320 a 1280 px.
    Si el negocio quiere elegir el orden de las secciones, haría falta una columna nueva en `tipo_articulo`.
    Quedan fuera: "Novedades", "Compra por animal", formulario de contacto, medios de pago, página "Nosotros".
 

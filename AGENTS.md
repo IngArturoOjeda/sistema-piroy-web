@@ -177,11 +177,12 @@ Nunca copiar secretos reales a:
 
 ## Estado actual
 
-Ya está probado en SQL Server:
-- tabla `CAMBIOS_STOCK`;
-- trigger sobre `STOCK`;
-- incremento de `version_actual`;
-- `version_enviada`;
-- consulta de pendientes con `version_actual > version_enviada`.
+Funcionando en producción (detalle por fase en `ROADMAP.md`):
+- tienda y panel en Render, con `www.agrovetzo.com.py`;
+- sincronizador en el servidor del negocio, cada 5 minutos: artículos, kits, stock, tipos y unidades hacia la web
+  (tablas `CAMBIOS_*`, pendientes con `version_actual > version_enviada`) y pedidos web hacia SQL Server.
+
+En curso: visor VFP de pedidos web (Fase 12; falta instalarlo en el servidor del negocio).
+Diferido: sincronizar promociones (Fase 19, etapa 5).
 
 Antes de continuar con cambios grandes, revisar `ARCHITECTURE.md` y `ROADMAP.md`.

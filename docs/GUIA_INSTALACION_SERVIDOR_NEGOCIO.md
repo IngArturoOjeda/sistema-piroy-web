@@ -8,7 +8,7 @@ ventas locales no dependen de Internet, y las claves se escriben solo en el serv
 
 ## 0. Antes de empezar
 
-Ya debe estar hecho (ver `scripts/sqlserver/` y `ROADMAP.md`, Fase 14):
+Lista de control para cada instalación (la del negocio se completó el 2026-10-20). Ya debe estar hecho (ver `scripts/sqlserver/` y `ROADMAP.md`, Fase 14):
 
 - [ ] respaldo de `Piroy`;
 - [ ] scripts `01`, `02`, `03` y `04` corridos, y `99_verificacion_solo_lectura.sql` mostrando `sin_fila = 0`;
