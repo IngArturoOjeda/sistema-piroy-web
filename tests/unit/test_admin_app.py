@@ -19,8 +19,10 @@ PAGINAS = [
     ("/admin/banners", main.read_admin_banners, "admin-banners.html"),
     ("/admin/tipos", main.read_admin_tipos, "admin-tipos.html"),
     ("/admin/usuarios", main.read_admin_usuarios, "admin-usuarios.html"),
+    ("/admin/visitas", main.read_admin_visitas, "admin-visitas.html"),
 ]
-HTML_DEL_PANEL = ["admin-login.html", "admin-imagenes.html", "admin-banners.html", "admin-tipos.html", "admin-usuarios.html"]
+HTML_DEL_PANEL = ["admin-login.html", "admin-imagenes.html", "admin-banners.html", "admin-tipos.html", "admin-usuarios.html",
+                  "admin-visitas.html"]
 
 
 def ruta(respuesta):
@@ -156,7 +158,8 @@ def test_el_script_de_la_app_registra_el_service_worker_en_su_alcance():
 
 # ---------- nombre y menu del panel ----------
 
-PANTALLAS_CON_MENU = ["admin-imagenes.html", "admin-banners.html", "admin-tipos.html", "admin-usuarios.html"]
+PANTALLAS_CON_MENU = ["admin-imagenes.html", "admin-banners.html", "admin-tipos.html", "admin-usuarios.html",
+                      "admin-visitas.html"]
 
 
 def test_la_app_se_llama_agro_vetzo():
@@ -174,8 +177,8 @@ def test_cada_pantalla_tiene_el_menu_de_hamburguesa(archivo):
     for pieza in ('id="btn-menu"', 'id="menu-admin"', 'id="menu-fondo"', 'id="btn-menu-cerrar"',
                   'id="admin-usuario"', 'id="btn-salir"', 'id="btn-instalar"', '<script src="/frontend/js/admin-menu.js"></script>'):
         assert pieza in html, pieza
-    # el menu lleva a las cuatro pantallas y marca solo la actual
-    for destino in ("/admin/imagenes", "/admin/banners", "/admin/tipos", "/admin/usuarios"):
+    # el menu lleva a todas las pantallas y marca solo la actual
+    for destino in ("/admin/imagenes", "/admin/banners", "/admin/tipos", "/admin/usuarios", "/admin/visitas"):
         assert f'href="{destino}"' in html
     assert html.count('aria-current="page"') == 1
     assert html.index("admin-menu.js") < html.index("admin-pwa.js") < html.index("admin-sesion.js")

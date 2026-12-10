@@ -997,6 +997,41 @@ body {
     opacity: 1;
 }
 
+/* ---------- Conectados ahora (pantalla de visitas) ---------- */
+
+.visitas-numero {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 10px 0 4px;
+}
+
+.visitas-cantidad {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #2E7A12;
+    font-variant-numeric: tabular-nums;
+}
+
+.visitas-texto {
+    font-size: 1.1rem;
+    color: #2c3e50;
+}
+
+.visitas-actualizado {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-bottom: 15px;
+}
+
+.visitas-tabla td:last-child,
+.visitas-tabla th:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Filtro por tipo y lista del panel de imágenes ---------- */
 
 .filtro-tipo {

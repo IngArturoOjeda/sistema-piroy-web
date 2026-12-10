@@ -105,10 +105,11 @@ Actualmente existen:
 - `backend/app/routers/sync.py`
 - `backend/app/routers/admin.py`
 - `backend/app/routers/banners.py`
+- `backend/app/routers/visitas.py` (conectados ahora; cuenta en memoria, sin base de datos)
 - `backend/app/schemas.py`
 - `frontend/js/main.js`
 
-Todos los routers consultan PostgreSQL; SQL Server solo lo usa el sincronizador
+Todos los routers consultan PostgreSQL (salvo `visitas.py`, que no usa base); SQL Server solo lo usa el sincronizador
 (`sincronizador/database.py`). Detalle completo en `ARCHITECTURE.md`, sección
 "Backend actual vs arquitectura objetivo".
 

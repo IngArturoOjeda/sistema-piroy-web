@@ -212,6 +212,7 @@ items.py       -> PostgreSQL  (catálogo, presentaciones, combos, promociones, d
 sync.py        -> PostgreSQL  (siempre fue así: recibe del sincronizador)
 admin.py       -> PostgreSQL + Cloudinary (siempre fue así; incluye banners)
 banners.py     -> PostgreSQL  (lista pública del carrusel)
+visitas.py     -> memoria     (conectados ahora; sin base de datos)
 ```
 
 El viejo `promos.py` (SQL Server) y `database.py` (pyodbc) se **retiraron**: las promociones
@@ -666,6 +667,7 @@ corta bajo `/admin/`, servida por `main.py` con las mismas páginas de `frontend
 | `/admin/banners` | `admin-banners.html` |
 | `/admin/tipos` | `admin-tipos.html` |
 | `/admin/usuarios` | `admin-usuarios.html` |
+| `/admin/visitas` | `admin-visitas.html` (conectados ahora; ver "Conectados ahora") |
 | `/admin/manifest.webmanifest` | manifiesto de la app (`application/manifest+json`) |
 | `/admin/sw.js` | service worker (`text/javascript`, `Service-Worker-Allowed: /admin/`, sin caché del navegador) |
 
@@ -682,20 +684,48 @@ icono de instalar). Piezas:
 - `frontend/admin-app/sw.js`: service worker mínimo. **No guarda nada en caché** (los datos del panel van siempre a la red y no
   queda nada del administrador en el dispositivo); solo atiende las navegaciones y, si no hay internet, muestra una página
   "Sin conexión" con "Reintentar".
-- `frontend/js/admin-pwa.js` (incluido en las cinco pantallas): registra el service worker y muestra el botón **"Instalar app"**
+- `frontend/js/admin-pwa.js` (incluido en las seis pantallas): registra el service worker y muestra el botón **"Instalar app"**
   del menú cuando el navegador ofrece instalar (`beforeinstallprompt`); se oculta al instalarse o al usar la app.
-- Las cinco páginas llevan `<link rel="manifest">`, `theme-color` y `apple-touch-icon`; "Ver la tienda" (en el menú) se abre
+- Las seis páginas llevan `<link rel="manifest">`, `theme-color` y `apple-touch-icon`; "Ver la tienda" (en el menú) se abre
   en otra pestaña.
 
 **Nombre y menú:** la app se llama **AGRO-VETZO** (`name` y `short_name` del manifiesto, títulos de las páginas y
-`apple-mobile-web-app-title`). Las cuatro pantallas de trabajo (imágenes, banners, tipos, usuarios) comparten el mismo menú
+`apple-mobile-web-app-title`). Las cinco pantallas de trabajo (imágenes, banners, tipos, usuarios, conectados) comparten el mismo menú
 en celular, app y PC: cabecera con botón ☰, logo y título de la pantalla; el menú es un cajón lateral (`#menu-admin`, máx. 320 px)
-con grupos desplegables (Catálogo: imágenes y tipos; Portada: banners; Administración: usuarios), "Ver la tienda" y, abajo,
+con grupos desplegables (Catálogo: imágenes y tipos; Portada: banners; Estadísticas: conectados ahora; Administración: usuarios), "Ver la tienda" y, abajo,
 usuario, "Instalar app" y "Cerrar sesión". Marca la pantalla actual con `aria-current="page"` y abre su grupo; se cierra con ✕,
-tocando afuera o con Esc. El contenido del menú está repetido en el HTML de cada pantalla (hay que editar las cuatro al agregar
+tocando afuera o con Esc. El contenido del menú está repetido en el HTML de cada pantalla (hay que editar las cinco al agregar
 una opción); `frontend/js/admin-menu.js` solo lo abre y cierra. El ingreso (`admin-login.html`) no lleva menú.
 En `admin-imagenes.css` la grilla de la pantalla de imágenes usa `minmax(0, 1fr)` y los textos largos se parten
 (`overflow-wrap: anywhere`): un nombre sin espacios no debe estirar la página en el celular.
+
+### Conectados ahora
+
+Pantalla `/admin/visitas` del panel: cuántas personas estuvieron **activas en la tienda en los últimos 5 minutos** y en qué
+página están (portada, catálogo, promociones, combos, página de un producto o carrito abierto). No hay historial: es solo el
+número del momento. (Primero se contaba solo a quien tenía la pestaña a la vista, pero en Windows Chrome trata como oculta
+una ventana tapada por otra, y un cliente que miraba otra app un momento desaparecía; se pasó a 5 minutos el 2026-12-10.)
+
+- **Tienda** (`frontend/js/main.js`, al final): mientras la pestaña está a la vista (`visibilityState === "visible"`) manda
+  `POST /api/visitas/latido` cada 30 s con `{id, pagina}`. Al ocultarse (otra pestaña, celular bloqueado) solo deja de
+  avisar: sigue contando hasta 5 minutos después de su último aviso. Al cerrarse o irse del sitio (`pagehide`) manda
+  `{..., salir: true}` con `sendBeacon` y deja de contar enseguida (al ocultarse no se manda nada, porque ese aviso podría
+  llegar después del "me voy" y volver a contarla). `id` es un código al azar
+  (`crypto.randomUUID`) guardado en `sessionStorage`: distinto en cada pestaña y se borra al cerrarla; no es una cookie.
+  Si el aviso falla, la tienda no muestra nada (es un extra).
+- **Servidor** (`backend/app/routers/visitas.py`): guarda en **memoria** `id -> (momento, página)`, sin tablas, sin IP y sin
+  datos del visitante. Cuenta como conectado a quien avisó en los últimos 5 minutos (`VENTANA_SEGUNDOS = 300`). Valida
+  el `id` (16 a 64 letras, números o guiones) y la página (lista cerrada); tope de 5000 en memoria para que códigos
+  inventados no la llenen. `POST /api/visitas/latido` es pública (responde 204); `GET /api/admin/visitas/conectados` exige
+  sesión del panel y devuelve `{conectados, por_pagina, ventana_segundos}`.
+- **Panel** (`frontend/admin-visitas.html` + `js/admin-visitas.js`): número grande y tabla por página; se actualiza sola
+  cada 15 s solo mientras la pantalla está a la vista.
+
+Límites conocidos: el conteo se pierde al reiniciar o desplegar el servicio (en el plan free de Render, también cuando se
+duerme, pero en ese caso no hay nadie conectado). Supone un solo proceso de uvicorn (`render.yaml` no usa `--workers`): con
+varios, cada uno contaría solo a los suyos y habría que pasar el conteo a PostgreSQL. Cada pestaña cuenta aparte; alguien
+con dos ventanas a la vista cuenta dos veces. Los rastreadores que no ejecutan JavaScript no cuentan. Mientras haya visitantes,
+sus avisos mantienen despierto el servicio de Render, igual que cualquier visita.
 
 La sesión es una cookie por dominio: al cambiar de dirección (por ejemplo de `onrender.com` a `www.agrovetzo.com.py`) hay que
 iniciar sesión de nuevo.

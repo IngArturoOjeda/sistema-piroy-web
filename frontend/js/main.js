@@ -2023,3 +2023,78 @@ cargarPromosPortada();
 const promesaCategorias = cargarCategorias(); // la usa el catálogo para validar ?categoria= de la URL
 const promesaCombosInicial = cargarCombosDeLaAPI();
 mostrarRutaActual(); // portada, catálogo, promociones, combos o producto, según la URL
+
+// ----------------------------------------------------
+// CONECTADOS AHORA (pantalla /admin/visitas del panel)
+// Mientras la pestaña está A LA VISTA, avisa al servidor cada 30 s que sigue abierta y en qué página está. Al
+// ocultarla (otra pestaña, celular bloqueado) solo deja de avisar: el servidor la sigue contando hasta 5 minutos
+// después del último aviso. Al cerrarla o irse del sitio, avisa que se fue y deja de contar enseguida. El código
+// es al azar y distinto en cada pestaña (sessionStorage, se borra al cerrarla): no es una cookie ni identifica a nadie.
+// ----------------------------------------------------
+const URL_LATIDO = "/api/visitas/latido";
+const LATIDO_MS = 30000; // debe coincidir con INTERVALO_LATIDO_SEGUNDOS de backend/app/routers/visitas.py
+
+function codigoAlAzar() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+const codigoVisita = (() => {
+    try {
+        let codigo = sessionStorage.getItem("agrovetzo_visita");
+        if (!codigo) {
+            codigo = codigoAlAzar();
+            sessionStorage.setItem("agrovetzo_visita", codigo);
+        }
+        return codigo;
+    } catch (error) {
+        return codigoAlAzar(); // navegación privada sin sessionStorage: un código por carga de página
+    }
+})();
+
+function paginaDeLaVisita() {
+    if (modalCarritoUI.style.display === "flex") return "CARRITO";
+    return vistaActual || "INICIO";
+}
+
+// El conteo es un extra: si falla, la tienda sigue igual y no se muestra ningún error
+function enviarLatido(salir = false) {
+    const cuerpo = JSON.stringify({ id: codigoVisita, pagina: paginaDeLaVisita(), salir });
+    if (salir && navigator.sendBeacon) {
+        // sendBeacon llega aunque la pestaña se esté cerrando
+        navigator.sendBeacon(URL_LATIDO, new Blob([cuerpo], { type: "application/json" }));
+        return;
+    }
+    fetch(URL_LATIDO, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: cuerpo,
+        keepalive: salir,
+    }).catch(() => {});
+}
+
+let temporizadorLatido = null;
+
+function actualizarLatido() {
+    clearInterval(temporizadorLatido);
+    temporizadorLatido = null;
+    if (document.visibilityState === "visible") {
+        enviarLatido();
+        temporizadorLatido = setInterval(() => enviarLatido(), LATIDO_MS);
+    }
+    // Oculta: no se manda nada. Un aviso aquí podría llegar DESPUÉS del "me voy" de pagehide al cerrar la
+    // pestaña y volver a contarla 5 minutos.
+}
+
+document.addEventListener("visibilitychange", actualizarLatido);
+window.addEventListener("pagehide", () => {
+    clearInterval(temporizadorLatido);
+    temporizadorLatido = null;
+    enviarLatido(true);
+});
+window.addEventListener("pageshow", (evento) => {
+    if (evento.persisted) actualizarLatido(); // volvió con Atrás desde otro sitio (caché del navegador)
+});
+actualizarLatido();

@@ -268,7 +268,11 @@ Ya realizado (`backend/app/routers/admin.py`, protegido con usuario y contraseñ
   (`PATCH /api/admin/articulos/{art_cod}/descripcion`, máx. 2000 caracteres);
 - carrusel de la tienda alimentado por `GET /api/banners/` (imagen completa, oculto
   si no hay banners activos); se eliminaron `banner1-3.jpg`;
-- `/docs`, `/redoc` y `/openapi.json` apagados por defecto (`HABILITAR_DOCS=1` en local).
+- `/docs`, `/redoc` y `/openapi.json` apagados por defecto (`HABILITAR_DOCS=1` en local);
+- pantalla **Conectados ahora** (`/admin/visitas`, 2026-12-10): cuántas personas estuvieron activas en la tienda en los últimos
+  5 minutos y en qué página están; la tienda avisa cada 30 s mientras está a la vista y el servidor cuenta en memoria, sin tablas ni datos personales (ver
+  `ARCHITECTURE.md`, "Conectados ahora"). Sin historial: si se quiere ver visitas por día, sería una etapa aparte con tabla
+  en PostgreSQL.
 
 Pendiente:
 - banners: subir el diseño real de AGRO-VETZO (1920 × 660 px) y comprobar en un

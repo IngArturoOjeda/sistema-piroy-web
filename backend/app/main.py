@@ -10,6 +10,7 @@ from backend.app.routers.admin import router as admin_router
 from backend.app.routers.banners import router as banners_router
 from backend.app.routers.admin_auth import router as admin_auth_router
 from backend.app.routers.admin_usuarios import router as admin_usuarios_router
+from backend.app.routers.visitas import router as visitas_router
 # La documentacion automatica (/docs, /redoc, /openapi.json) lista todas las
 # rutas, incluidas las de administracion. Queda apagada salvo HABILITAR_DOCS=1
 # (para desarrollo local; en Render no se define).
@@ -28,7 +29,7 @@ RUTA_ADMIN_APP = RUTA_FRONTEND / "admin-app"  # manifiesto y service worker de l
 app.mount("/frontend", StaticFiles(directory=RUTA_FRONTEND), name="frontend")
 
 
-# 2. ENLACE DE ROUTERS (todos consultan PostgreSQL)
+# 2. ENLACE DE ROUTERS (todos consultan PostgreSQL, salvo visitas, que cuenta en memoria)
 # Le agregamos el prefijo '/api' aquí de forma global para que coincida con main.js
 app.include_router(categorias_router, prefix="/api")
 app.include_router(articulos_router, prefix="/api")
@@ -37,6 +38,7 @@ app.include_router(admin_auth_router, prefix="/api")
 app.include_router(admin_usuarios_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(banners_router, prefix="/api")
+app.include_router(visitas_router, prefix="/api")
 
 
 # 3. PÁGINAS DE LA TIENDA
@@ -113,6 +115,11 @@ async def read_admin_tipos():
 @app.get("/admin/usuarios")
 async def read_admin_usuarios():
     return pagina_admin("admin-usuarios.html")
+
+
+@app.get("/admin/visitas")
+async def read_admin_visitas():
+    return pagina_admin("admin-visitas.html")
 
 
 @app.get("/admin/manifest.webmanifest")
