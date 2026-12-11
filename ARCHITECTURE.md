@@ -213,6 +213,7 @@ sync.py        -> PostgreSQL  (siempre fue así: recibe del sincronizador)
 admin.py       -> PostgreSQL + Cloudinary (siempre fue así; incluye banners)
 banners.py     -> PostgreSQL  (lista pública del carrusel)
 visitas.py     -> memoria     (conectados ahora; sin base de datos)
+chat.py        -> PostgreSQL (solo lectura) + API de Anthropic (asistente virtual)
 ```
 
 El viejo `promos.py` (SQL Server) y `database.py` (pyodbc) se **retiraron**: las promociones
@@ -887,14 +888,74 @@ barra de categorías, así que su alto total es de ~122 px en escritorio y ~100 
 `html, body` usan `overflow-x: clip` (no `hidden`, que rompería `position: sticky`).
 
 **Pie de página** (`<footer id="pie-pagina">`, en todas las vistas, fondo `--marron`; 4 columnas, 2 en tablet, 1 en
-celular): *Cómo llegar* (el negocio figura en Google Maps como «Agro-Vetzo»; botón "Navegar" →
-`https://www.google.com/maps/search/?api=1&query=Agro-Vetzo`, sin dirección escrita: conviene cambiarlo por el enlace
+celular): *Cómo llegar* (dirección «Ruta PY 22 c/ Blas Garay, Itacurubí del Rosario» en un `<address>`; el negocio
+figura en Google Maps como «Agro-Vetzo»; botón "Navegar" →
+`https://www.google.com/maps/search/?api=1&query=Agro-Vetzo`: conviene cambiarlo por el enlace
 "Compartir" del local cuando se tenga), *Atención al cliente* (lunes a sábado de 07:00 a 19:00 hs,
 `agroranchopiroy@gmail.com` y botón de WhatsApp), *Nuestras redes* (TikTok `@enzo.duarte326`) y *Nuestra tienda*
 (enlaces internos: Inicio, Catálogo completo, Promociones y Combos si los hay, las primeras 8 categorías y, si hay más, "Ver todas las categorías"). El enlace de WhatsApp lo arma `main.js` con `WHATSAPP_NUMERO` (único lugar del número); el año del ©
 también. Los enlaces internos (`data-ruta-interna`) navegan con `irA` sin recargar, para no perder el carrito;
 "Promociones" y "Combos" solo se muestran si hay promociones vigentes o combos publicados (`mostrarEnlacePie`). Los
 datos del negocio están en `index.html` (no son secretos).
+
+## Asistente virtual (chat de la tienda)
+
+Botón flotante abajo a la derecha en todas las vistas de la tienda (no en el panel). Responde consultas de clientes con
+Claude (modelo `claude-haiku-5-5`, API de Anthropic, `effort: high`: con menos, a veces escribía enlaces raros; ~6 s y ~USD 0,0004 por consulta).
+
+- **Servidor** (`backend/app/routers/chat.py`): `POST /api/chat` (público) recibe `{"mensaje": "...", "historial":
+  [{"role": "user"|"assistant", "content": "..."}]}` y responde `{"respuesta": "..."}`. Se usan los últimos 10 mensajes
+  del historial (solo texto; nunca se aceptan resultados de herramientas del navegador); mensaje hasta 500 caracteres.
+- **Herramienta `buscar_productos`** (solo lectura, consulta parametrizada): artículos publicados cuyo nombre,
+  `descripcion` o categoría contienen todas las palabras buscadas (hasta 5, `ILIKE`), máximo 10. Reutiliza los
+  fragmentos del catálogo (`SQL_COLUMNAS_CATALOGO`, `SQL_TIPO_EFECTIVO`, `SQL_TIPO_VISIBLE`, `SQL_STOCK_KIT_LATERAL`,
+  `SQL_PROMO_LATERAL` y `formatear_articulo_catalogo`), así que el precio que dice el asistente es el mismo de la web
+  (con promoción vigente) e incluye combos. Devuelve id, nombre, categoría, precio, precio_original, unidad, stock,
+  descripción (recortada a 300) y enlace `/producto/{id}`. Busca por la raíz de cada palabra ("botinas" -> "botina",
+  "collares" -> "collar"). En la respuesta, una dirección completa de producto se reduce a `/producto/{id}` y cualquier
+  otra dirección web que no sea `wa.me` se quita (el modelo a veces inventaba dominios).
+- **Reglas del asistente** (system prompt en `chat.py`): tono de vendedor de mostrador, cercano y con voseo; 2 o 3
+  oraciones y, cuando tiene sentido, una pregunta para seguir la charla; el WhatsApp solo para hablar con una persona,
+  reclamos, costo/demora de envío, consejo veterinario o lo que no puede resolver (no como muletilla); siempre consulta la herramienta antes de dar
+  precios o disponibilidad; no inventa; dice "disponible"/"sin stock" y da la cantidad exacta solo si el cliente la
+  pregunta; no toma pedidos (para comprar, el carrito) ni da dosis veterinarias; lo que no sabe lo deriva al WhatsApp.
+  Datos fijos de la tienda en el prompt: horario lunes a sábado de 7:00 a 19:00 (igual que el pie de página), envíos a todo Paraguay, pago por
+  transferencia, QR y tarjetas de crédito/débito. **Si cambian, se editan en `SYSTEM_PROMPT`.**
+  **Límites de tema** (pedido del dueño, 2026-12-11): solo habla de AGRO-VETZO; nunca menciona ni recomienda otros
+  comercios, locales ni la competencia (si falta un talle o producto ofrece una alternativa de la tienda o consultar la
+  reposición por WhatsApp); preguntas ajenas (clima, noticias, programación...) se redirigen a la tienda.
+  Los enlaces van sobre el texto: `[WhatsApp](wa.me/595981492482)` y `[nombre del producto](/producto/123)`.
+  **Local**: Ruta PY 22 c/ Blas Garay, Itacurubí del Rosario. **Cambios de talle**: dentro de las 48 horas posteriores a
+  la compra, sin uso y en buen estado (sobre devoluciones u otros cambios no afirma nada: WhatsApp).
+  **Talle o medida faltante**: ofrece con calidez el número cercano disponible; si el cliente está cerca, lo invita al
+  local a probárselo; si está lejos o pide envío, le recuerda el cambio en 48 horas; si prefiere esperar, reposición
+  por WhatsApp. No afirma ni niega principio activo o composición que no estén en el nombre o la descripción.
+- **Límites de gasto** (en memoria, como "Conectados ahora"; un solo proceso de uvicorn): 20 mensajes por IP cada 10 minutos
+  (IP de `X-Forwarded-For`; cuenta todo intento) y 1500 conversaciones por día en total (se descuentan solo las que llegan
+  al modelo: los pedidos inválidos o rechazados no gastan esa cuota); pasado el límite, 429 con aviso amable, sin llamar al modelo. Además,
+  conviene un tope de gasto mensual en la consola de Anthropic.
+- **Más topes** (revisión con Codex, 2026-12-11): hasta 4 búsquedas por mensaje (cada búsqueda real cuenta, también las
+  que el modelo pide en paralelo) y 4 llamadas al modelo, la última con `tool_choice: none` para que responda; 4
+  conversaciones a la vez (si no, 429); cuerpo de hasta 64 KB, cortado mientras llega (413), y hasta 20 mensajes de
+  historial (422). El límite por IP usa la primera entrada de `X-Forwarded-For`, que el cliente puede falsear: solo le
+  sirve para saltar el límite por IP; el gasto lo acotan el tope diario y el de la consola de Anthropic. Si el registro
+  de IPs (5000) se llena, se descarta la usada hace más tiempo: IPs inventadas no dejan afuera a clientes reales.
+  **Pendiente**: la documentación de Render no dice qué encabezado trae la IP real; verificarlo en producción (mandar un
+  `X-Forwarded-For` falso y ver qué llega) y usar ese valor en `ip_del_cliente`.
+- **Limpieza de la respuesta**: todo enlace `wa.me/...` se reemplaza entero por el de la tienda (sin otro número ni
+  mensaje prellenado), también en el widget. Una respuesta cortada por `max_tokens`, un rechazo o una respuesta vacía no
+  se entregan: 503 con aviso amable, que el widget muestra sin guardarlo en el historial. El historial lo manda el navegador; el prompt pide volver a buscar antes de
+  confirmar un precio que aparezca en mensajes anteriores.
+- **Errores**: si falla la API, la base o falta la clave, responde 503 con un mensaje amable; el servidor sigue andando.
+  En los logs solo queda el tipo de error, nunca el texto del cliente.
+- **Navegador** (`frontend/js/chat.js`, estilos al final de `styles.css`): historial en `sessionStorage`
+  (`agrovetzo_chat`, se borra al cerrar la pestaña), indicador "Escribiendo...", botón "Nueva" para empezar de cero. Todo
+  se pinta con `textContent` (nunca `innerHTML`); los mensajes del cliente se muestran tal cual. En las respuestas del
+  asistente: `**negrita**` en negrita y solo dos clases de enlace, sueltos o como `[texto](enlace)`: `/producto/<número>`
+  (navega con `irA`, sin recargar, para no perder el carrito) y `wa.me/...` (siempre `https://wa.me/<WHATSAPP_NUMERO>`).
+  Cualquier otro `[texto](enlace)` queda como texto plano.
+- **Variable de entorno**: `ANTHROPIC_API_KEY` (en `.env` local y a mano en el panel de Render; `render.yaml` la declara
+  con `sync: false`).
 
 ## Pruebas
 

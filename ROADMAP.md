@@ -432,6 +432,21 @@ Hoy `/` muestra todo el catálogo con scroll infinito y un menú lateral. Objeti
    Si el negocio quiere elegir el orden de las secciones, haría falta una columna nueva en `tipo_articulo`.
    Quedan fuera: "Novedades", "Compra por animal", formulario de contacto, medios de pago, página "Nosotros".
 
+## Fase 21 — Asistente virtual de atención al cliente
+Estado: EN CURSO (2026-12-10). Detalle en `ARCHITECTURE.md`, "Asistente virtual (chat de la tienda)".
+
+1. Backend `POST /api/chat` con Claude (`claude-haiku-5-5`) y la herramienta de solo lectura `buscar_productos` sobre
+   PostgreSQL, con límites por IP y por día. HECHO (pruebas unitarias; búsqueda validada en lectura contra la base real).
+2. Widget flotante en la tienda (`frontend/js/chat.js`), historial en `sessionStorage`. HECHO y aprobado en local
+   (2026-12-11), con tono de vendedor de mostrador, límites de tema, talles cercanos, dirección del local y cambios de
+   talle en 48 horas. Revisado con Codex (OpenAI) hasta aprobarlo.
+3. Publicar: subido a `main` el 2026-12-11. PENDIENTE: cargar `ANTHROPIC_API_KEY` en el panel de Render (sin ella el
+   chat responde un aviso amable), poner un tope de gasto en la consola de Anthropic y confirmar qué encabezado trae la
+   IP real del cliente en Render (ver `ARCHITECTURE.md`).
+4. Aprendizaje continuo: registro de conversaciones (`chat_logs`, se borran a los 90 días), agente auditor
+   (`POST /api/admin/audit-chats`, `claude-sonnet-5-5`) y pantalla `/admin/agente` para aprobar reglas
+   (`agent_rules`), con el login actual del panel. PENDIENTE (siguiente etapa).
+
 ## Versión 2
 
 Sincronizar estados comerciales:

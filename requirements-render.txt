@@ -7,3 +7,4 @@ python-dotenv
 psycopg[binary,pool]
 cloudinary
 python-multipart
+anthropic

@@ -106,10 +106,11 @@ Actualmente existen:
 - `backend/app/routers/admin.py`
 - `backend/app/routers/banners.py`
 - `backend/app/routers/visitas.py` (conectados ahora; cuenta en memoria, sin base de datos)
+- `backend/app/routers/chat.py` (asistente virtual: Claude + búsqueda de solo lectura en PostgreSQL)
 - `backend/app/schemas.py`
 - `frontend/js/main.js`
 
-Todos los routers consultan PostgreSQL (salvo `visitas.py`, que no usa base); SQL Server solo lo usa el sincronizador
+Todos los routers consultan PostgreSQL (salvo `visitas.py`, que no usa base; `chat.py` además llama a la API de Anthropic con `ANTHROPIC_API_KEY`); SQL Server solo lo usa el sincronizador
 (`sincronizador/database.py`). Detalle completo en `ARCHITECTURE.md`, sección
 "Backend actual vs arquitectura objetivo".
 
@@ -183,7 +184,7 @@ Funcionando en producción (detalle por fase en `ROADMAP.md`):
 - sincronizador en el servidor del negocio, cada 5 minutos: artículos, kits, stock, tipos y unidades hacia la web
   (tablas `CAMBIOS_*`, pendientes con `version_actual > version_enviada`) y pedidos web hacia SQL Server.
 
-En curso: visor VFP de pedidos web (Fase 12; falta instalarlo en el servidor del negocio).
+En curso: visor VFP de pedidos web (Fase 12; falta instalarlo en el servidor del negocio) y asistente virtual del chat (Fase 21).
 Diferido: sincronizar promociones (Fase 19, etapa 5).
 
 Antes de continuar con cambios grandes, revisar `ARCHITECTURE.md` y `ROADMAP.md`.
