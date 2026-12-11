@@ -58,6 +58,11 @@ def base(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def chat_habilitado(monkeypatch):
+    monkeypatch.setattr(chat, "CHAT_HABILITADO", True)
+
+
+@pytest.fixture(autouse=True)
 def limites_limpios():
     chat._uso_por_ip.clear()
     chat._uso_global.update(inicio=0.0, cantidad=0)
@@ -424,3 +429,29 @@ def test_los_enlaces_con_texto_se_conservan_y_se_limpian():
 def test_el_prompt_prohibe_otros_comercios_y_temas_ajenos():
     assert "Nunca menciones, sugieras ni recomiendes otros comercios" in chat.SYSTEM_PROMPT
     assert "[WhatsApp](wa.me/595981492482)" in chat.SYSTEM_PROMPT
+
+
+# ---------- interruptor HABILITAR_CHAT ----------
+
+def test_con_el_chat_apagado_no_se_llama_al_modelo(monkeypatch, modelo):
+    monkeypatch.setattr(chat, "CHAT_HABILITADO", False)
+    fake = modelo()
+    with pytest.raises(HTTPException) as error:
+        enviar()
+    assert error.value.status_code == 404 and fake.llamadas == []
+    assert chat.estado_del_chat() == {"habilitado": False}
+
+
+def test_el_widget_solo_se_monta_si_el_servidor_lo_habilita():
+    from pathlib import Path
+    js = Path("frontend/js/chat.js").read_text(encoding="utf-8")
+    assert "function montarChat()" in js and "(function () {" not in js
+    assert 'fetch("/api/chat/estado")' in js and "datos.habilitado === true" in js
+
+
+def test_el_chat_arranca_apagado_sin_la_variable(monkeypatch):
+    import importlib
+    monkeypatch.delenv("HABILITAR_CHAT", raising=False)
+    assert importlib.reload(chat).CHAT_HABILITADO is False
+    monkeypatch.setenv("HABILITAR_CHAT", "1")
+    assert importlib.reload(chat).CHAT_HABILITADO is True

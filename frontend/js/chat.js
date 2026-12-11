@@ -5,7 +5,7 @@
 // historial de la conversación; el servidor consulta el catálogo (PostgreSQL) y responde con Claude.
 // El historial vive en sessionStorage: sobrevive a la navegación entre productos y se borra al cerrar la pestaña.
 // Todo texto se pinta con textContent (nunca innerHTML): los enlaces se arman como nodos.
-(function () {
+function montarChat() {
     "use strict";
 
     const CLAVE_HISTORIAL = "agrovetzo_chat";
@@ -325,4 +325,10 @@
     } catch (e) { /* nada */ }
     // En el celular la ventana ocupa casi toda la pantalla: al recargar no se reabre sola
     if (estabaAbierto && !window.matchMedia("(max-width: 600px)").matches) abrir();
-})();
+}
+
+// El chat se muestra solo si el servidor lo tiene habilitado (HABILITAR_CHAT=1). Si no responde, no aparece.
+fetch("/api/chat/estado")
+    .then(respuesta => (respuesta.ok ? respuesta.json() : {}))
+    .then(datos => { if (datos.habilitado === true) montarChat(); })
+    .catch(() => { /* sin conexión: sin chat */ });

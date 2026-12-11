@@ -956,6 +956,10 @@ Claude (modelo `claude-haiku-5-5`, API de Anthropic, `effort: high`: con menos, 
   Cualquier otro `[texto](enlace)` queda como texto plano.
 - **Variable de entorno**: `ANTHROPIC_API_KEY` (en `.env` local y a mano en el panel de Render; `render.yaml` la declara
   con `sync: false`).
+- **Interruptor `HABILITAR_CHAT`**: con `HABILITAR_CHAT=1` el widget aparece y `POST /api/chat` funciona. Sin definir
+  (así está en Render desde el 2026-12-11, mientras el chat sigue en desarrollo) el widget no se monta (pregunta a
+  `GET /api/chat/estado`) y `POST /api/chat` responde 404 sin llamar al modelo. Para publicarlo: definir
+  `HABILITAR_CHAT=1` en el panel de Render.
 
 ## Pruebas
 

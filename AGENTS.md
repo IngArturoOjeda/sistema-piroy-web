@@ -184,7 +184,7 @@ Funcionando en producción (detalle por fase en `ROADMAP.md`):
 - sincronizador en el servidor del negocio, cada 5 minutos: artículos, kits, stock, tipos y unidades hacia la web
   (tablas `CAMBIOS_*`, pendientes con `version_actual > version_enviada`) y pedidos web hacia SQL Server.
 
-En curso: visor VFP de pedidos web (Fase 12; falta instalarlo en el servidor del negocio) y asistente virtual del chat (Fase 21).
+En curso: visor VFP de pedidos web (Fase 12; falta instalarlo en el servidor del negocio) y asistente virtual del chat (Fase 21; oculto en producción con `HABILITAR_CHAT` hasta terminar el desarrollo).
 Diferido: sincronizar promociones (Fase 19, etapa 5).
 
 Antes de continuar con cambios grandes, revisar `ARCHITECTURE.md` y `ROADMAP.md`.

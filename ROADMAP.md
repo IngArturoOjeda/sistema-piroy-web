@@ -440,7 +440,9 @@ Estado: EN CURSO (2026-12-10). Detalle en `ARCHITECTURE.md`, "Asistente virtual 
 2. Widget flotante en la tienda (`frontend/js/chat.js`), historial en `sessionStorage`. HECHO y aprobado en local
    (2026-12-11), con tono de vendedor de mostrador, límites de tema, talles cercanos, dirección del local y cambios de
    talle en 48 horas. Revisado con Codex (OpenAI) hasta aprobarlo.
-3. Publicar: subido a `main` el 2026-12-11. PENDIENTE: cargar `ANTHROPIC_API_KEY` en el panel de Render (sin ella el
+3. Publicar: subido a `main` el 2026-12-11 y **oculto en producción** el mismo día (interruptor `HABILITAR_CHAT`, sin
+   definir en Render) porque sigue en desarrollo; en local se usa con `HABILITAR_CHAT=1`. PENDIENTE al publicar:
+   definir `HABILITAR_CHAT=1` en Render, cargar `ANTHROPIC_API_KEY` en el panel de Render (sin ella el
    chat responde un aviso amable), poner un tope de gasto en la consola de Anthropic y confirmar qué encabezado trae la
    IP real del cliente en Render (ver `ARCHITECTURE.md`).
 4. Aprendizaje continuo: registro de conversaciones (`chat_logs`, se borran a los 90 días), agente auditor

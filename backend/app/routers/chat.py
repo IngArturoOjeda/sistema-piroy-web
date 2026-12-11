@@ -13,8 +13,11 @@
 
 Variables de entorno: ANTHROPIC_API_KEY (obligatoria para que el chat funcione; sin ella el endpoint responde un
 aviso amable). El SDK la lee solo; nunca se escribe en el codigo.
+HABILITAR_CHAT=1 muestra el chat en la tienda y habilita POST /api/chat. Sin ella (asi esta en Render mientras el
+chat sigue en desarrollo) el widget no aparece y POST /api/chat responde 404 sin llamar al modelo.
 """
 import json
+import os
 import re
 import threading
 import time
@@ -56,6 +59,8 @@ MENSAJES_POR_IP = 20           # por ventana
 VENTANA_IP_SEGUNDOS = 600      # 10 minutos
 MENSAJES_POR_DIA = 1500        # tope global de seguridad (todas las IP juntas), se reinicia cada 24 h
 MAX_IPS_EN_MEMORIA = 5000
+
+CHAT_HABILITADO = os.getenv("HABILITAR_CHAT") == "1"
 
 MENSAJE_ERROR = (
     "Perdón, en este momento no puedo responder. Probá de nuevo en unos minutos o escribinos por WhatsApp."
@@ -481,8 +486,16 @@ def responder(entrada: ChatEntrada) -> dict:
 
 # El cuerpo se lee a mano (y no con un parametro ChatEntrada) para aplicar el limite de uso y el tope de bytes
 # ANTES de leerlo y parsearlo.
+@router.get("/chat/estado")
+def estado_del_chat():
+    """El widget pregunta si tiene que mostrarse."""
+    return {"habilitado": CHAT_HABILITADO}
+
+
 @router.post("/chat")
 async def chat(request: Request):
+    if not CHAT_HABILITADO:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     if not registrar_intento(ip_del_cliente(request), time.monotonic()):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=MENSAJE_LIMITE)
 
